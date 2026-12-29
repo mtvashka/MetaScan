@@ -1,0 +1,5 @@
+
+__pycache__/
+*.pyc
+metascan_report_*.txt
+metascan_icon.png
