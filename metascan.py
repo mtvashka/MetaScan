@@ -11,27 +11,17 @@ import hashlib
 import subprocess
 import datetime
 
-print("---- os imported successfully ----")
-print("---- sys imported successfully ----")
-print("---- hashlib imported successfully ----")
-print("---- subprocess imported successfully ----")
-print("---- datetime imported successfully ----")
-
 from tkinter import messagebox
-print("---- messagebox imported successfully ----")
 
 import win32api
-print("---- win32api imported successfully ----")
 
 try:
     import win32ui
     import win32gui
     import win32con
     icons_available = True
-    print("---- win32ui / win32gui imported successfully ----")
 except ImportError:
     icons_available = False
-    print("---- win32ui / win32gui NOT available (icons off) ----")
 
 
 # Windows-only tool: stop early on other systems
@@ -66,7 +56,7 @@ os.system('cls')       # clear screen so the color covers the whole window
 
 # ==================================================
 #                M E T A S C A N
-#        version prerelease a3   by Mtvashka (;
+#            version 0.5   by Mtvashka (;
 # ==================================================
 
 LINE = "=" * 44
@@ -180,7 +170,7 @@ def extract_icon(path):
     try:
         ico_x = win32api.GetSystemMetrics(win32con.SM_CXICON)
         ico_y = win32api.GetSystemMetrics(win32con.SM_CYICON)
-        big, small = win32gui.ExtractIconEx(path, 0, 1, 1, 0)
+        big, small = win32gui.ExtractIconEx(path, 0, 1)
         if not big:
             return None, "no icon inside"
         hicon = big[0]
@@ -188,12 +178,13 @@ def extract_icon(path):
         bmp = win32ui.CreateBitmap()
         bmp.CreateCompatibleBitmap(dc, ico_x, ico_y)
         mem = dc.CreateCompatibleDC()
-        mem.SelectObject(bmp)
+        old = mem.SelectObject(bmp)
         mem.DrawIcon((0, 0), hicon)
         info = bmp.GetInfo()
         bits = bmp.GetBitmapBits(True)
         img = Image.frombuffer("RGBA", (info["bmWidth"], info["bmHeight"]),
                                bits, "raw", "BGRA", 0, 1)
+        mem.SelectObject(old)
         win32gui.DestroyIcon(hicon)
         return img, "ok"
     except Exception as e:
@@ -233,7 +224,7 @@ def print_tree(base, depth, max_depth, sizes):
 # ==================================================
 
 print("Made by Mtvashka (;")
-print("MetaScan   version prerelease a3")
+print("MetaScan   version 0.5")
 print("")
 
 path = input("File or folder path: ").strip().strip('"')
@@ -299,7 +290,8 @@ if os.path.exists(path):
                 print(f"Bitness:     "
                       f"{machines.get(pe['machine'], 'unknown (' + hex(pe['machine']) + ')')}")
                 if pe["compiled"]:
-                    comp_date = datetime.datetime.utcfromtimestamp(pe["compiled"])
+                    comp_date = datetime.datetime.fromtimestamp(
+                        pe["compiled"], datetime.timezone.utc)
                     print(f"Compiled:    {comp_date:%d.%m.%Y %H:%M:%S} (UTC)")
                 print(f"Kind:        {subsystems.get(pe['subsystem'], 'code ' + str(pe['subsystem']))}")
                 if pe["sections"]:
@@ -307,7 +299,7 @@ if os.path.exists(path):
                     for sname, ssize in pe["sections"]:
                         print(f"  {sname:<10} {human_size(ssize)}")
             else:
-                print("Not a standard PE file (no version info)")
+                print("Not a standard PE file")
 
             vi = None
             try:
@@ -412,12 +404,17 @@ else:
 # ==================================================
 
 print("")
-if input("Save report to .txt? (y/n): ").strip().lower() == "y":
-    stamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
-    report_path = os.path.join(script_dir, "metascan_report_" + stamp + ".txt")
-    with open(report_path, "w", encoding="utf-8") as f:
-        f.write("".join(sys.stdout.lines))
-    print("Report saved:", report_path)
+try:
+    if input("Save report to .txt? (y/n): ").strip().lower() == "y":
+        stamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
+        report_path = os.path.join(script_dir, "metascan_report_" + stamp + ".txt")
+        with open(report_path, "w", encoding="utf-8") as f:
+            f.write("".join(sys.stdout.lines))
+        print("Report saved:", report_path)
+except EOFError:
+    print("")
 
-print("")
-input("Press Enter to exit...")
+try:
+    input("Press Enter to exit...")
+except EOFError:
+    pass
